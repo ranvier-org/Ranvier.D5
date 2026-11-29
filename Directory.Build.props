@@ -14,7 +14,7 @@
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <!-- Sibling Ranvier package cohort: the one place these versions are set. Plain minimum versions, no exact brackets. -->
-    <RanvierVersion>0.2.1</RanvierVersion>
+    <RanvierVersion>0.2.5</RanvierVersion>
     <RanvierAnimeVersion>0.3.0</RanvierAnimeVersion>
     <RanvierCssVersion>0.3.0</RanvierCssVersion>
     <RanvierViewVersion>0.4.0</RanvierViewVersion>

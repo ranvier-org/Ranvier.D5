@@ -61,7 +61,7 @@ module Reactive =
                 | ValueSome struct (old, _) when comparer.Equals(old.Target, destination) -> old
                 | ValueSome struct (old, _) -> Transition.retarget now destination old
             struct (segment, Transition.sample now segment))
-        Api.createMemo (fun _ -> let struct (_, value) = state.Value in value)
+        Memo.map (fun struct (_, value) -> value) state
 
 /// <summary>A uniform scale and translation for reversible pan and zoom.</summary>
 type Zoom = private { Scale: float; X: float; Y: float }
