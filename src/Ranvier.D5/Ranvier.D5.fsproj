@@ -64,6 +64,7 @@
     <Compile Include="Sampling.fs" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Fable.Core" Version="5.3.0" />
     <PackageReference Include="Ranvier$(RanvierPackageSuffix)" Version="$(RanvierVersion)" />
     <PackageReference Include="Ranvier.Anime$(RanvierPackageSuffix)" Version="$(RanvierAnimeVersion)" Condition="'$(FABLE_COMPILER)' != 'True'" />
     <PackageReference Include="Ranvier.Css$(RanvierPackageSuffix)" Version="$(RanvierCssVersion)" />
