@@ -494,12 +494,12 @@ type internal KeyedSlotSync<'K, 'Datum, 'Gpu when 'K: equality>
 
         dirtyCount <- 0
 
-    let tryReadRow (key: 'K) : 'Datum option =
+    let tryReadRow (key: 'K) : 'Datum voption =
         Api.untrack (fun () ->
             try
                 rows.TryGet key
             with NotReadyException _ ->
-                None)
+                ValueNone)
 
     let writeSlot (curScale: Scale3D) (slot: int) (datum: 'Datum) : bool =
         if layerId <> 0uy && slot >= PickEncoding.MaxSlotsPerLayer then
@@ -614,11 +614,11 @@ type internal KeyedSlotSync<'K, 'Datum, 'Gpu when 'K: equality>
             let key = keys[i]
 
             match tryReadRow key with
-            | Some datum ->
+            | ValueSome datum ->
                 if writeSlot curScale nextCount datum then
                     setSlotMapping key nextCount
                     nextCount <- nextCount + 1
-            | None -> ()
+            | ValueNone -> ()
 
         for i = nextCount to prevActive - 1 do
             slotToKey[i] <- Unchecked.defaultof<'K>
@@ -680,12 +680,12 @@ type internal KeyedSlotSync<'K, 'Datum, 'Gpu when 'K: equality>
                 let key = kvp.Key
 
                 match tryReadRow key, tryFindSlot key with
-                | Some datum, ValueSome slot ->
+                | ValueSome datum, ValueSome slot ->
                     if writeSlot curScale slot datum then
                         markDirty slot
                     else
                         removeAtSlot slot
-                | Some datum, ValueNone ->
+                | ValueSome datum, ValueNone ->
                     if preserveOrder then
                         insertOrdered curScale key datum
                     else
@@ -696,8 +696,8 @@ type internal KeyedSlotSync<'K, 'Datum, 'Gpu when 'K: equality>
                             setSlotMapping key slot
                             activeCount <- slot + 1
                             markDirty slot
-                | None, ValueSome slot -> removeAtSlot slot
-                | None, ValueNone -> ()
+                | ValueNone, ValueSome slot -> removeAtSlot slot
+                | ValueNone, ValueNone -> ()
 
     let tryApplyPositional (curScale: Scale3D) (delta: ProjectionDelta<'K>) : bool =
         if activeCount <> previousKeyCount then
@@ -732,8 +732,8 @@ type internal KeyedSlotSync<'K, 'Datum, 'Gpu when 'K: equality>
                         ok <- false
                     else
                         match tryReadRow key with
-                        | None -> ok <- false
-                        | Some datum ->
+                        | ValueNone -> ok <- false
+                        | ValueSome datum ->
                             shiftSlotsRight idx (curCount - 1)
 
                             if not (writeSlot curScale idx datum) then

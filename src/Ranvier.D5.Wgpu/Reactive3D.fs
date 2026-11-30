@@ -1241,10 +1241,10 @@ module Reactive3D =
                     try
                         rows.TryGet key
                     with NotReadyException _ ->
-                        None)
+                        ValueNone)
 
             match datumOpt with
-            | Some poly when not (isNull (box poly)) ->
+            | ValueSome poly when not (isNull (box poly)) ->
                 keyTemp.Reset()
 
                 appendGapPolyline
