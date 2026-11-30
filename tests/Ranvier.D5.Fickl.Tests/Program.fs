@@ -71,6 +71,19 @@ let private ok label = function
 
 [<EntryPoint>]
 let main _ =
+    let ids = ["a"; "Z"; "\u00e9"; "e"; "\U0001F30A"; "\u03a9"]
+    let state = GraphData.create (List.map GraphNode.create ids) [] |> ok "ordinal graph"
+                |> Force.initialize (ForceConfig.create (Point.create 0. 0.)) (Seed.create 1u) |> ok "ordinal force"
+    for id in ids do
+        let pinned = Force.pin id (Some(Point.create 1. 2.)) state |> ok "ordinal pin" |> Force.snapshot
+        check ((pinned.Nodes |> List.filter (fun n -> n.Pinned.IsSome) |> List.map (fun n -> n.Id)) = [id]) "exact ordinal pin"
+    check (Force.pin "absent" None state = Error [MissingEndpoint "absent"]) "missing ordinal pin"
+    let stackFrame = ChartFrame.create 400. 300. "reverse stack"
+    let line = ChartSpec.line stackFrame fst (Encoding.create "x" (fun _ -> Some 0.)) (Encoding.create "y" (snd >> Some))
+    let stacked = Chart.line {line with Series=fst; Kind=LineKind.StackedArea {Order=StackOrder.Reverse; Offset=StackOffset.Zero}; YDomain=Fixed(0.,5.)} ["a",2.;"b",3.] |> ok "stacked hits"
+    let hits = stacked.HitTargets |> List.map (fun target ->
+        match target.Geometry with HitPoint(p,_) -> target.DataIds,p.Y | _ -> failwith "expected stacked hit")
+    check (hits = [(["a"],20.);(["b"],120.)]) "stacked composite keys in JS"
     let tiny = BitConverter.UInt64BitsToDouble 1UL
     check (Data.mean (seq { tiny; nan; tiny }) = Some tiny) "subnormal mean"
     check (Data.mean [Double.MaxValue; Double.MaxValue; Double.MaxValue] = Some Double.MaxValue) "extreme mean"

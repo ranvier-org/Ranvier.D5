@@ -317,14 +317,32 @@ module Force =
             {fresh with Values=values;Alpha=(if values.Length=0 then 0. else max fresh.Alpha state.Alpha)})
 
     /// <summary>Pins or unpins a stable ID and reheats. A new pin takes effect immediately with zero velocity.</summary>
-    let pin id (position:Point option) (state:ForceState) =
-        match state.Values |> Array.tryFindIndex(fun node -> node.Id=id) with
-        | None -> Error [MissingEndpoint id]
-        | Some index ->
+    let pin id (position: Point option) (state: ForceState) =
+        let mutable lo, hi = 0, state.Values.Length
+        let mutable index = -1
+
+        while lo < hi && index < 0 do
+            let mid = lo + (hi - lo) / 2
+            let order = StringComparer.Ordinal.Compare(state.Values[mid].Id, id)
+
+            if order < 0 then lo <- mid + 1
+            elif order > 0 then hi <- mid
+            else index <- mid
+
+        if index < 0 then
+            Error [ MissingEndpoint id ]
+        else
             try
-                position |> Option.iter(fun p -> Point.create p.X p.Y |> ignore)
-                let values=Array.copy state.Values
-                let node=values[index]
-                values[index]<-{node with Pinned=position;Position=Option.defaultValue node.Position position;Velocity=zero}
-                Ok(reheat state.Config.InitialAlpha {state with Values=values})
-            with :? System.ArgumentException as error -> Error [InvalidObservation error.Message]
+                position |> Option.iter (fun p -> Point.create p.X p.Y |> ignore)
+                let values = Array.copy state.Values
+                let node = values[index]
+
+                values[index] <-
+                    { node with
+                        Pinned = position
+                        Position = Option.defaultValue node.Position position
+                        Velocity = zero }
+
+                Ok(reheat state.Config.InitialAlpha { state with Values = values })
+            with :? System.ArgumentException as error ->
+                Error [ InvalidObservation error.Message ]

@@ -1,4 +1,4 @@
-From RanvierD5.Pure Require Import DataScale Spatial SamplingSelection GeometryGeo TransitionWorker WgpuErgonomics.
+From RanvierD5.Pure Require Import DataScale Spatial SamplingSelection GeometryGeo TransitionWorker WgpuErgonomics Performance.
 
 (** * Assumption audit across all Ranvier.D5 proof modules *)
 
@@ -89,3 +89,12 @@ Print Assumptions hover_coalescer_latest_move_dispatched.
 Print Assumptions up_axis_map_invert_id.
 Print Assumptions h3_milli_floor_at_300_exact.
 Print Assumptions h3_milli_floor_strictly_inside_ball.
+Print Assumptions staged_interval_concat.
+
+(* Pure.Performance *)
+Print Assumptions stacked_upper_lookup.
+Print Assumptions stacked_series_x_lookup.
+Print Assumptions prepared_lasso_parity.
+Print Assumptions hover_last_hit.
+Print Assumptions ordinal_search_exact.
+Print Assumptions ordinal_search_eq_find.

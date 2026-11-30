@@ -205,9 +205,29 @@ let acceptance () =
         Expect.equal (graph.Run(fun () -> selected.Value)) (set ["10"]) "brush updates shared signal"
         Expect.equal (graph.Run(fun () -> (readLine()).HitTargets.Length)) 1 "linked line follows selection"
         let scopedChart=graph.Run(fun () -> Api.createSignal {chart with Semantics=[{chart.Semantics.Head with MarkPath=["A";"p"]};{chart.Semantics.Head with MarkPath=["B";"p"]}]})
+        let mutable mode = GestureMode.Drag
         let scopedOwner,scopedInput=graph.Run(fun () -> Api.createRoot(fun owner ->
             let svg=host.Document.querySelector "svg" :?> Ranvier.Dom.SVGGraphicsElement
-            owner,ChartInteraction.attach svg (fun () -> {config with Mode=GestureMode.Drag}) (fun () -> scopedChart.Value) ignore))
+            owner,ChartInteraction.attach svg (fun () -> {config with Mode=mode}) (fun () -> scopedChart.Value) ignore))
+        let top = {chart.HitTargets[10] with DataIds=chart.Semantics.Head.DataIds}
+        let hover targets =
+            graph.Run(fun () -> scopedChart.Value <- {scopedChart.Value with HitTargets=targets})
+            scopedInput.Send(InputEvent.Move(1,point))
+            graph.Run(fun () -> scopedInput.Selection.Hovered)
+        Expect.equal (hover [top]) (List.tryHead top.DataIds) "hover on lower target"
+        Expect.equal (hover [top; {top with DataIds=[]}]) None "empty top target masks lower hit"
+        Expect.equal (hover [top; {top with DataIds=[]; Clip=Some(Bounds.create -10. -10. 1. 1.)}]) (List.tryHead top.DataIds) "clipped mask is skipped"
+        mode <- GestureMode.Lasso
+        let corner dx dy = Point.create (point.X+dx) (point.Y+dy)
+        scopedInput.Send(InputEvent.Down(1,corner 5. -5.,None))
+        scopedInput.Send(InputEvent.Move(1,corner -5. -5.))
+        scopedInput.Send(InputEvent.Move(1,corner -5. 5.))
+        scopedInput.Send(InputEvent.Up(1,corner 5. 5.))
+        Expect.equal (graph.Run(fun () -> scopedInput.Selection.Selected)) (Set.ofList top.DataIds) "closing right edge selects the target"
+        scopedInput.Send(InputEvent.Down(1,point,None))
+        scopedInput.Send(InputEvent.Up(1,point))
+        Expect.isEmpty (graph.Run(fun () -> scopedInput.Selection.Selected)) "degenerate lasso clears selection"
+        mode <- GestureMode.Drag
         scopedInput.Send(InputEvent.Down(1,point,Some ["A";"p"]))
         graph.Run(fun () -> scopedChart.Value<-{scopedChart.Value with Semantics=[scopedChart.Value.Semantics[1]]})
         Expect.isEmpty (graph.Run(fun () -> scopedInput.Gesture.Pointers)) "removed scoped target cancels despite identical sibling leaf"

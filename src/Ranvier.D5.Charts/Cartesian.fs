@@ -59,11 +59,15 @@ module internal Cartesian =
                         let values=Map.ofList entries
                         {Series.Key=s;Values=xs |> List.map (fun x -> Map.tryFind x values |> Option.defaultValue 0.)})
                     let layers=Stack.layout config series |> Recipe.unwrap
-                    Some(xs,layers)
+                    let upper = Collections.Generic.Dictionary<struct (string * float), float>(rows.Length)
+                    let bySeries = Collections.Generic.Dictionary<string, StackLayer<string>>(StringComparer.Ordinal)
+                    for layer in layers do
+                        bySeries.Add(layer.Key, layer)
+                    Some(xs,layers,bySeries,upper)
                 | _ -> None
             let ys=
                 match stacked,spec.Kind with
-                | Some(_,layers),_ -> layers |> List.collect (fun l -> l.Values |> List.collect (fun (a,b) -> [Some a;Some b]))
+                | Some(_,layers,_,_),_ -> layers |> List.collect (fun l -> l.Values |> List.collect (fun (a,b) -> [Some a;Some b]))
                 | _,LineKind.Area baseline -> Some baseline::(rows |> List.map (fun (_,_,_,y) -> y))
                 | _ -> rows |> List.map (fun (_,_,_,y) -> y)
             let y=Scale.linear (Recipe.domain spec.YDomain ys) (Bounds.y bounds+Bounds.height bounds,Bounds.y bounds)
@@ -75,10 +79,15 @@ module internal Cartesian =
                     match spec.Kind,stacked with
                     | LineKind.Line,_ -> Curves.line spec.Curve points
                     | LineKind.Area baseline,_ -> points |> List.map (Option.map (fun p -> Point.create p.X (Scale.map y baseline),p)) |> Curves.area spec.Curve
-                    | _,Some(xs,layers) ->
-                        let layer=layers |> List.find (fun l -> l.Key=series)
+                    | _,Some(xs,_,bySeries,upper) ->
+                        let layer=bySeries[series]
                         let observed=rows |> List.choose(fun (_,_,x,y) -> match x,y with Some x,Some _ -> Some x | _ -> None) |> Set.ofList
-                        List.map2 (fun xv (a,b) -> if Set.contains xv observed then Some(Point.create (Scale.map x xv) (Scale.map y a),Point.create (Scale.map x xv) (Scale.map y b)) else None) xs layer.Values |> Curves.area spec.Curve
+                        List.map2 (fun xv (a,b) ->
+                            if Set.contains xv observed then
+                                upper.Add(struct (series,xv),b)
+                                Some(Point.create (Scale.map x xv) (Scale.map y a),Point.create (Scale.map x xv) (Scale.map y b))
+                            else None) xs layer.Values
+                        |> Curves.area spec.Curve
                     | _ -> invalidOp "Missing stacked layout."
                 let mark=Mark.path markId geometry |> Mark.withStroke (spec.Color series) 1.5 |> Mark.withFill (if spec.Kind=LineKind.Line then Paint.none else spec.Color series) |> Mark.withLabel(Some series)
                 mark,Recipe.semantic markId (rows |> List.choose (point >> Option.map fst)) series) |> List.unzip
@@ -88,9 +97,7 @@ module internal Cartesian =
                     let value =
                         match stacked with
                         | None -> b
-                        | Some(xs,layers) ->
-                            let index=List.findIndex ((=) a) xs
-                            (layers |> List.find (fun layer -> layer.Key=series)).Values[index] |> snd
+                        | Some(_,_,_,upper) -> upper[struct (series,a)]
                     Some(Recipe.hit (Recipe.key ["line";series]) [id] (HitPoint(Point.create (Scale.map x a) (Scale.map y value),5.)))
                 | _ -> None)
             Recipe.output spec.Frame bounds marks semantics hits (Recipe.axes bounds x y))

@@ -1219,13 +1219,15 @@ module Reactive3D =
         if isNull (box rows) then
             nullArg (nameof rows)
 
-        let batch = context.CreateLineBatch ()
-        OwnerCleanup.tryOnCleanup (fun () -> batch.Dispose ())
+        let batch = context.CreateLineBatch()
+        OwnerCleanup.tryOnCleanup (fun () -> batch.Dispose())
 
-        let cache = Dictionary<'K, LineVertex3D array>(HashIdentity.Structural)
+        let cache =
+            Dictionary<'K, struct (int * LineVertex3D array)>(HashIdentity.Structural)
+
         let mutable hasNullKey = false
-        let mutable nullVerts = Array.empty<LineVertex3D>
-        let mutable orderedKeys = Array.empty<'K>
+        let mutable nullEntry = struct (0, Array.empty<LineVertex3D>)
+        let mutable totalVerts = 0
         let mutable activeKeyCount = 0
         let mutable scratch = Array.zeroCreate<LineVertex3D> 64
         let keyTemp = LineScratchBuffer 32
@@ -1243,86 +1245,120 @@ module Reactive3D =
 
             match datumOpt with
             | Some poly when not (isNull (box poly)) ->
-                keyTemp.Reset ()
-                appendGapPolyline options.IgnoreSectionPlane s (poly :> IReadOnlyList<struct (Point3 * RgbaColor) voption>) keyTemp
-                keyTemp.CopyToArray ()
+                keyTemp.Reset()
+
+                appendGapPolyline
+                    options.IgnoreSectionPlane
+                    s
+                    (poly :> IReadOnlyList<struct (Point3 * RgbaColor) voption>)
+                    keyTemp
+
+                keyTemp.CopyToArray()
             | _ -> Array.empty
 
-        let setEntry (k: 'K) (verts: LineVertex3D array) =
+        let setEntry (k: 'K) entry =
             if isNull (box k) then
                 hasNullKey <- true
-                nullVerts <- verts
+                nullEntry <- entry
             else
-                cache[k] <- verts
+                cache[k] <- entry
 
         let removeEntry (k: 'K) =
             if isNull (box k) then
                 hasNullKey <- false
-                nullVerts <- Array.empty
+                nullEntry <- struct (0, Array.empty)
             else
                 cache.Remove k |> ignore
 
         let tryGetEntry (k: 'K) =
             if isNull (box k) then
-                if hasNullKey then ValueSome nullVerts else ValueNone
+                if hasNullKey then ValueSome nullEntry else ValueNone
             else
                 match cache.TryGetValue k with
                 | true, v -> ValueSome v
                 | _ -> ValueNone
 
-        let reader = rows.NewValueReader ()
+        let reader = rows.NewValueReader()
 
         Api.createEffect (fun () ->
-            let delta = reader.Read ()
+            let delta = reader.Read()
             let s = scale ()
 
             if isNull (box s) then
                 nullArg "scale"
 
-            let scaleChanged = not (obj.ReferenceEquals (s, lastScale))
-            let changed = not initialized || delta.IsReset || scaleChanged || delta.Changes.Count > 0 || delta.OrderChanged
+            let scaleChanged = not (obj.ReferenceEquals(s, lastScale))
+
+            let changed =
+                not initialized
+                || delta.IsReset
+                || scaleChanged
+                || delta.Changes.Count > 0
+                || delta.OrderChanged
 
             if changed then
-                if not initialized || delta.IsReset || scaleChanged then
+                let reset = not initialized || delta.IsReset || scaleChanged
+
+                let mutable rebuild =
+                    reset || delta.OrderChanged || activeKeyCount <> delta.Keys.Length
+
+                if reset then
                     initialized <- true
                     lastScale <- s
                     hasNullKey <- false
-                    nullVerts <- Array.empty
-                    cache.Clear ()
+                    nullEntry <- struct (0, Array.empty)
+                    cache.Clear()
 
-                    for i = 0 to delta.Keys.Length - 1 do
-                        let k = delta.Keys[i]
-                        setEntry k (packOne s k)
+                    for k in delta.Keys do
+                        setEntry k (struct (0, packOne s k))
                 else
                     for kvp in delta.Changes do
-                        match kvp.Value with
-                        | KeyChange.Removed -> removeEntry kvp.Key
-                        | _ -> setEntry kvp.Key (packOne s kvp.Key)
+                        let k = kvp.Key
 
-                orderedKeys <- delta.Keys
+                        match kvp.Value with
+                        | KeyChange.Removed ->
+                            rebuild <- true
+                            removeEntry k
+                        | _ ->
+                            let vertices = packOne s k
+
+                            match tryGetEntry k with
+                            | ValueSome struct (offset, previous) when not rebuild && vertices.Length = previous.Length ->
+                                Array.Copy(vertices, 0, scratch, offset, vertices.Length)
+                                setEntry k (struct (offset, vertices))
+                            | _ ->
+                                rebuild <- true
+                                setEntry k (struct (0, vertices))
+
                 activeKeyCount <- delta.Keys.Length
 
-                let mutable totalVerts = 0
+                if rebuild then
+                    totalVerts <- 0
 
-                for i = 0 to delta.Keys.Length - 1 do
-                    match tryGetEntry delta.Keys[i] with
-                    | ValueSome arr -> totalVerts <- totalVerts + arr.Length
-                    | ValueNone -> ()
-
-                if totalVerts > 0 then
+                    for k in delta.Keys do
+                        match tryGetEntry k with
+                        | ValueSome struct (_, vertices) -> totalVerts <- totalVerts + vertices.Length
+                        | ValueNone -> ()
+#if FABLE_COMPILER
+                    // A full-array span avoids a JS slice on every subsequent same-size upload.
+                    if scratch.Length <> totalVerts then
+                        scratch <- Array.zeroCreate totalVerts
+#else
                     if totalVerts > scratch.Length then
-                        scratch <- Array.zeroCreate<LineVertex3D> (max totalVerts (scratch.Length * 2))
-
+                        scratch <- Array.zeroCreate (max totalVerts (scratch.Length * 2))
+#endif
                     let mutable offset = 0
 
-                    for i = 0 to orderedKeys.Length - 1 do
-                        match tryGetEntry orderedKeys[i] with
-                        | ValueSome arr when arr.Length > 0 ->
-                            Array.Copy (arr, 0, scratch, offset, arr.Length)
-                            offset <- offset + arr.Length
-                        | _ -> ()
+                    for k in delta.Keys do
+                        match tryGetEntry k with
+                        | ValueSome struct (_, vertices) ->
+                            Array.Copy(vertices, 0, scratch, offset, vertices.Length)
+                            setEntry k (struct (offset, vertices))
+                            offset <- offset + vertices.Length
+                        | ValueNone -> ()
 
-                    batch.UpdateVertices (MarksKernel.spanSlice scratch 0 totalVerts)
+                if totalVerts > 0 then
+                    batch.UpdateVertices(MarksKernel.spanSlice scratch 0 totalVerts)
                     hadNonEmpty <- true
                     markRevisionDirty options.Revision
                 elif hadNonEmpty then

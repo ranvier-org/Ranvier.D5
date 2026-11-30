@@ -1194,6 +1194,27 @@ let reactive3DTests =
                     let kPolySink = Reactive3D.bindKeyedPolylines ctx opts (fun () -> scale) (Reactive3D.collectionValues kPolyColl)
                     Expect.equal kPolySink.ActiveCount 1 "bindKeyedPolylines activeCount = 1"
                     Expect.equal kPolySink.SegmentCount 1 "bindKeyedPolylines SegmentCount = 1"
+                    let stripe z = [|for x in [-0.8;0.8] -> ValueSome(struct(Point3.create x 0.0 z,cyan))|]
+                    let first, middle, last = stripe -0.75, stripe 0.0, stripe 0.75
+                    let checkFrame expected =
+                        let reference = Reactive3D.bindPolylinesWithGaps ctx opts (fun () -> scale) (fun () -> expected)
+                        let render batch =
+                            ScenePass.create cam |> ScenePass.withLines [|batch|] |> WgpuContext.render ctx |> ignore
+                            Array.copy ctx.RgbaPixels
+                        Expect.equal (render kPolySink.Batch) (render reference) "keyed upload matches a full pack"
+                    kPolyColl.AddOrUpdate(struct ("p2",middle))
+                    kPolyColl.AddOrUpdate(struct ("p3",last))
+                    kPolyColl.AddOrUpdate(struct ("p1",first))
+                    checkFrame [|first;middle;last|]
+                    let moved = stripe 0.25
+                    kPolyColl.AddOrUpdate(struct ("p2",moved))
+                    checkFrame [|first;moved;last|]
+                    let split = Array.concat [first;[|ValueNone|];middle]
+                    kPolyColl.AddOrUpdate(struct ("p1",split))
+                    kPolyColl.AddOrUpdate(struct ("p3",first))
+                    checkFrame [|split;moved;first|]
+                    kPolyColl.Remove "p2" |> ignore
+                    kPolyColl.Remove "p3" |> ignore
                     Expect.isTrue (kPolyColl.Remove "p1") "remove keyed polyline"
                     Expect.equal kPolySink.ActiveCount 0 "bindKeyedPolylines shrinks to 0"
                     Expect.equal kPolySink.Batch.SegmentCount 0 "bindKeyedPolylines LineBatch shrinks to 0"

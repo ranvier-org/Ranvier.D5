@@ -9,4 +9,5 @@ theories/Pure/WgpuErgonomics.v
 theories/Extract.v
 theories/Conformance/Expected.v
 theories/Conformance/Check.v
+theories/Pure/Performance.v
 theories/Audit.v
