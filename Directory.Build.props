@@ -17,11 +17,11 @@
     <RanvierVersion>0.2.7</RanvierVersion>
     <RanvierAnimeVersion>0.4.0</RanvierAnimeVersion>
     <RanvierCssVersion>0.4.0</RanvierCssVersion>
-    <RanvierViewVersion>0.8.0</RanvierViewVersion>
-    <RanvierViewWebCoreVersion>0.4.0</RanvierViewWebCoreVersion>
-    <RanvierViewWebCoreSdlVersion>0.2.7</RanvierViewWebCoreSdlVersion>
+    <RanvierViewVersion>0.9.0</RanvierViewVersion>
+    <RanvierViewWebCoreVersion>0.4.1</RanvierViewWebCoreVersion>
+    <RanvierViewWebCoreSdlVersion>0.2.8</RanvierViewWebCoreSdlVersion>
     <RanvierWgpuVersion>0.5.0</RanvierWgpuVersion>
-    <RanvierWgpuSdlVersion>0.4.0</RanvierWgpuSdlVersion>
+    <RanvierWgpuSdlVersion>0.4.1</RanvierWgpuSdlVersion>
     <FableRanvierWgpuVersion>0.4.0</FableRanvierWgpuVersion>
     <RanvierPackageSuffix Condition="'$(RanvierTrace)' == 'true'">.Traced</RanvierPackageSuffix>
   </PropertyGroup>
