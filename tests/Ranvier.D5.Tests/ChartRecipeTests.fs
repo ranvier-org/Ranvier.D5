@@ -49,6 +49,24 @@ let tests = testList "Chart recipes" [
         let paths=Scene.marks output.Scene |> List.filter(fun mark -> Mark.key mark=List.last output.Semantics.Head.MarkPath)
         let moves=paths |> List.collect(fun mark -> match Mark.geometry mark with PathGeometry p -> Path.commands p | _ -> []) |> List.filter(function MoveTo _ -> true | _ -> false)
         Expect.equal moves.Length 2 "two separate observed runs"
+    testCase "reverse stack hits use final upper values in source order and read each channel once" <| fun _ ->
+        let rows = [
+            {data.Head with Id="a1"; X=Some 1.; Y=Some 2.}
+            {data.Head with Id="b0"; Series="two"; X=Some 0.; Y=Some 4.}
+            {data.Head with Id="gap"; X=Some 0.; Y=None}
+            {data.Head with Id="b1"; Series="two"; X=Some 1.; Y=Some 3.}
+        ]
+        let mutable keys, series, xs, ys = 0, 0, 0, 0
+        let spec = ChartSpec.line frame (fun d -> keys <- keys+1; d.Id)
+                       (Encoding.create "X" (fun d -> xs <- xs+1; d.X))
+                       (Encoding.create "Y" (fun d -> ys <- ys+1; d.Y))
+        let output = Chart.line {spec with Series=(fun d -> series <- series+1; d.Series)
+                                           Kind=LineKind.StackedArea {Order=StackOrder.Reverse; Offset=StackOffset.Zero}
+                                           YDomain=Fixed(0.,5.)} rows |> ok
+        Expect.equal (keys,series,xs,ys) (8,4,4,4) "validation and row capture"
+        let hits = output.HitTargets |> List.map (fun t ->
+            match t.Geometry with HitPoint(p,_) -> t.DataIds,p.Y | _ -> failwith "expected point")
+        Expect.equal hits [(["a1"],20.);(["b0"],70.);(["b1"],120.)] "reverse stacking, gap, source order"
     testCase "clipped scatter cannot be picked in margin" <| fun _ ->
         let spec=ChartSpec.scatter frame fst (Encoding.create "X" (snd >> Some)) (Encoding.create "Y" (fun _ -> Some 0.5))
         let output=Chart.scatter {spec with XDomain=Fixed(0.,1.);YDomain=Fixed(0.,1.)} ["outside",1.03] |> ok

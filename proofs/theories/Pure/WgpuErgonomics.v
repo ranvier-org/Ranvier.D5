@@ -797,3 +797,19 @@ Proof.
   - apply Z.div_pos; lia.
   - apply Z.div_lt_upper_bound; lia.
 Qed.
+
+(**md **An equal-length staging overwrite preserves ordered concatenation.**
+The vertex offset is the concatenated length of all preceding keys. The result
+can be used as the premise of the next overwrite in a multi-key delta. *)
+Theorem staged_interval_concat {A : Type} (before after : list (list A)) (old fresh : list A) :
+  length fresh = length old ->
+  let prefix := List.concat before in
+  let scratch := prefix ++ old ++ List.concat after in
+  firstn (length prefix) scratch ++ fresh ++ skipn (length prefix + length fresh) scratch =
+  List.concat (before ++ fresh :: after).
+Proof.
+  intros H prefix scratch. unfold scratch. rewrite firstn_app, firstn_all, Nat.sub_diag. simpl.
+  rewrite app_nil_r, skipn_app, skipn_all2 by lia. replace (length prefix + length fresh - length prefix)%nat with (length fresh) by lia.
+  simpl. rewrite H, skipn_app, skipn_all, Nat.sub_diag. simpl.
+  rewrite concat_app. reflexivity.
+Qed.

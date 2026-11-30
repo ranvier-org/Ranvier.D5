@@ -25,18 +25,41 @@ module ChartInteraction =
             let offset=Curves.radialPoint ((start+finish)/2.) ((inner+outer)/2.)
             Point.create (point.X+offset.X) (point.Y+offset.Y)
         | HitBounds bounds -> Point.create (Bounds.x bounds+Bounds.width bounds/2.) (Bounds.y bounds+Bounds.height bounds/2.)
-    let private containsPolygon (points: Point list) (point: Point) =
+    let private preparePolygon (points: Point list) =
+        match points with
+        | first :: _ :: _ :: _ ->
+            let edges = Array.zeroCreate (List.length points)
+            let mutable remaining = points
+
+            for i = 0 to edges.Length - 1 do
+                let a = remaining.Head
+                remaining <- remaining.Tail
+                edges[i] <- struct (a, if remaining.IsEmpty then first else remaining.Head)
+
+            edges
+        | _ -> Array.empty
+
+    let private containsPolygon (edges: struct (Point * Point) array) (point: Point) =
         let mutable inside = false
 
-        if points.Length >= 3 then
-            for a, b in List.pairwise (points @ [ List.head points ]) do
-                if
-                    (a.Y > point.Y) <> (b.Y > point.Y)
-                    && Predicates.orient2d a b point = compare b.Y a.Y
-                then
-                    inside <- not inside
+        for struct (a, b) in edges do
+            if
+                (a.Y > point.Y) <> (b.Y > point.Y)
+                && Predicates.orient2d a b point = compare b.Y a.Y
+            then
+                inside <- not inside
 
         inside
+
+    let private hoverId point (output: ChartOutput) =
+        let mutable ids = []
+
+        for target in output.HitTargets do
+            if HitTest.visibleAt point target && HitTest.contains point target.Geometry then
+                ids <- target.DataIds
+
+        List.tryHead ids
+
     /// <summary>Owns linked selection and gesture signals. Brush/lasso select hit-target centers; tooltip clients read Hovered and semantic descriptions.</summary>
     let private attachCore dispose element readConfig readChart readDomain onCommand =
         let gesture=Api.createSignal Gesture.empty
@@ -49,12 +72,13 @@ module ChartInteraction =
             let chart=readChart()
             match command with
             | GestureCommand.Hover point ->
-                let id=point |> Option.bind (fun point -> HitTest.at point chart |> List.rev |> List.tryHead) |> Option.bind (fun target -> List.tryHead target.DataIds)
+                let id=point |> Option.bind (fun point -> hoverId point chart)
                 select(SelectionMessage.Hover id)
             | GestureCommand.SelectRectangle bounds ->
-                chart.HitTargets |> List.filter (fun target -> HitTest.visibleAt (center target.Geometry) target && Bounds.contains (center target.Geometry) bounds) |> List.collect (fun target -> target.DataIds) |> Set.ofList |> SelectionMessage.Replace |> select
+                chart.HitTargets |> List.filter (fun target -> let p=center target.Geometry in HitTest.visibleAt p target && Bounds.contains p bounds) |> List.collect (fun target -> target.DataIds) |> Set.ofList |> SelectionMessage.Replace |> select
             | GestureCommand.SelectLasso polygon ->
-                chart.HitTargets |> List.filter (fun target -> HitTest.visibleAt (center target.Geometry) target && containsPolygon polygon (center target.Geometry)) |> List.collect (fun target -> target.DataIds) |> Set.ofList |> SelectionMessage.Replace |> select
+                let edges=preparePolygon polygon
+                chart.HitTargets |> List.filter (fun target -> let p=center target.Geometry in HitTest.visibleAt p target && containsPolygon edges p) |> List.collect (fun target -> target.DataIds) |> Set.ofList |> SelectionMessage.Replace |> select
             | GestureCommand.MoveFocus delta -> select(SelectionMessage.MoveFocus delta)
             | GestureCommand.SelectFocused -> select SelectionMessage.SelectFocused
             | GestureCommand.ClearSelection -> select SelectionMessage.Clear

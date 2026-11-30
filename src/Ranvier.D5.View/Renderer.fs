@@ -16,7 +16,38 @@ module Renderer =
     type private RenderNode = { Node:SceneNode; Namespace:string }
     type private Appearance = { Fill:string option; Stroke:string option; StrokeWidth:string option; Opacity:string option; FillOpacity:string option; StrokeOpacity:string option; FontSize:string option; Family:string option; Weight:string option; Anchor:string option; Baseline:string option }
     type private RenderRow = { Read:unit -> RenderMark; Appearance:unit -> Appearance; Transform:unit -> string option; PathD:unit -> string }
-    let private definitionId prefix (key:string) = prefix + (key |> Seq.map(fun code -> (int code).ToString("X4",CultureInfo.InvariantCulture)) |> String.concat "")
+    let private hexDigit code shift =
+        "0123456789ABCDEF"[(code >>> shift) &&& 15]
+
+    let private definitionId (prefix: string) (key: string) =
+        let length = prefix.Length + 4 * key.Length
+#if FABLE_COMPILER
+        let chars = Array.zeroCreate<char> length
+
+        for i in 0 .. prefix.Length - 1 do
+            chars[i] <- prefix[i]
+
+        for i in 0 .. key.Length - 1 do
+            let code = int key[i]
+
+            for j in 0..3 do
+                chars[prefix.Length + 4 * i + j] <- hexDigit code (12 - 4 * j)
+
+        String(chars)
+#else
+        String.Create(
+            length,
+            struct (prefix, key),
+            fun span struct (prefix, key) ->
+                prefix.AsSpan().CopyTo(span)
+
+                for i in 0 .. key.Length - 1 do
+                    let code = int key[i]
+
+                    for j in 0..3 do
+                        span[prefix.Length + 4 * i + j] <- hexDigit code (12 - 4 * j)
+        )
+#endif
 
     let private mapListToArray (f:'T -> 'U) (xs:'T list) : 'U array =
         match xs with
