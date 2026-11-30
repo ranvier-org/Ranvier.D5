@@ -3,6 +3,8 @@ From RanvierD5.Pure Require Import DataScale Spatial SamplingSelection GeometryG
 (** * Assumption audit across all Ranvier.D5 proof modules *)
 
 (* Pure.DataScale *)
+Print Assumptions nice_candidate_enclosure.
+Print Assumptions dyadic_nearest_right_tie.
 Print Assumptions bisect_right_partition.
 Print Assumptions data_bin_unique_membership.
 Print Assumptions data_join_partition_and_order.

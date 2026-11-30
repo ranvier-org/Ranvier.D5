@@ -2,6 +2,7 @@ namespace Ranvier.D5
 
 #if FABLE_COMPILER
 open System
+open Fable.Core
 open System.Collections.Generic
 
 /// <summary>Stand-ins for .NET members that Fable does not translate. Compiled only under Fable: each nested module shadows the BCL
@@ -31,16 +32,12 @@ module FableCompat =
         let IsInteger (x: float) = IsFinite x && Math.Truncate x = x
 
         /// <summary>log(1 + x), accurate near zero.</summary>
-        let LogP1 (x: float) =
-            let u = 1. + x
-            if u = 1. || Double.IsPositiveInfinity u then x else Math.Log u * x / (u - 1.)
+        [<Fable.Core.Emit("Math.log1p($0)")>]
+        let LogP1 (x: float) : float = jsNative
 
         /// <summary>exp(x) - 1, accurate near zero.</summary>
-        let ExpM1 (x: float) =
-            let u = Math.Exp x
-            if u = 1. || Double.IsPositiveInfinity u then (if u = 1. then x else u)
-            elif u - 1. = -1. then -1.
-            else (u - 1.) * x / Math.Log u
+        [<Fable.Core.Emit("Math.expm1($0)")>]
+        let ExpM1 (x: float) : float = jsNative
 
     [<RequireQualifiedAccess>]
     module Math =
@@ -48,12 +45,8 @@ module FableCompat =
         let SinCos (x: float) = struct (Math.Sin x, Math.Cos x)
 
         /// <summary>Inverse hyperbolic sine, odd-symmetric so negative inputs keep their precision.</summary>
-        let Asinh (x: float) =
-            if Double.IsNaN x || Double.IsInfinity x then x
-            else
-                let a = abs x
-                let r = Math.Log (a + sqrt (a * a + 1.))
-                if x < 0. then -r else r
+        [<Fable.Core.Emit("Math.asinh($0)")>]
+        let Asinh (x: float) : float = jsNative
 
         /// <summary>The base-2 exponent of x: Int32.MinValue for 0, Int32.MaxValue for NaN and infinities.</summary>
         let ILogB (x: float) =

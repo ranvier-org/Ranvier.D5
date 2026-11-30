@@ -16,7 +16,7 @@
   <ItemGroup>
     <Compile Include="Contracts.fs" />
     <Compile Include="Data.fs" />
-    <Compile Include="Statistics.fs" /><Compile Include="Random.fs" />
+    <Compile Include="Random.fs" />
     <Compile Include="Scale.fs" />
     <Compile Include="TimeTicks.fs" />
     <Compile Include="Format.fs" /><Compile Include="Dsv.fs" />
@@ -27,6 +27,7 @@
     <Compile Include="Sankey.fs" />
     <Compile Include="Density.fs" />
     <Compile Include="Predicates.fs" />
+    <Compile Include="Statistics.fs" />
     <Compile Include="Polygon.fs" />
     <Compile Include="Contour.fs" />
     <Compile Include="Hexbin.fs" />

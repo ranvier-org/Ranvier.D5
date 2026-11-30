@@ -102,14 +102,28 @@ module Statistics =
     /// <summary>Nearest ascending-array observation; exact distance ties choose the right observation.</summary>
     let bisectNearest value (values: float array) =
         let i = bisectLeft value values
-        if values.Length = 0 then None
-        elif i = 0 then Some 0
-        elif i = values.Length then Some(i - 1)
+
+        if values.Length = 0 then
+            None
+        elif i = 0 then
+            Some 0
+        elif i = values.Length then
+            Some(i - 1)
         else
-            let magnitude = max (abs value) (max (abs values[i - 1]) (abs values[i]))
-            let left = if magnitude = 0. then 0. else value / magnitude - values[i - 1] / magnitude
-            let right = if magnitude = 0. then 0. else values[i] / magnitude - value / magnitude
-            Some(if left < right then i - 1 else i)
+            let a, b = values[i - 1], values[i]
+            let left, right = value - a, b - value
+
+            let nearerLeft =
+                if
+                    (Double.IsFinite left && Double.IsFinite right && left <> right)
+                    || not (Double.IsFinite a && Double.IsFinite b)
+                then
+                    left < right
+                else
+                    let v, _ = ExactDyadic.integers [| a; value; b |]
+                    v[1] - v[0] < v[2] - v[1]
+
+            Some(if nearerLeft then i - 1 else i)
 
     /// <summary>Bounded equal-width bins. Zero spread yields one closed bin; zero IQR falls back to Sturges. Nonfinite observations are missing.</summary>
     let histogram rule values =

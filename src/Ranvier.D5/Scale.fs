@@ -172,15 +172,27 @@ module Scale =
         create forward backward (fun _ -> true) domain range
 
     let private tickStep lo hi count =
-        let raw = (hi-lo)/float count
-        if raw = 0. then 0.
+        let raw = (hi - lo) / float count
+
+        if raw = 0. then
+            0.
         else
-            let unit = Math.Pow(10.,floor (Math.Log10 raw))
-            let error = raw/unit
-            let factor = if error >= Math.Sqrt 50. then 10. elif error >= Math.Sqrt 10. then 5. elif error >= Math.Sqrt 2. then 2. else 1.
-            let step = factor*unit
-            Check.positive "domain" step
-            step
+            let unit = Math.Pow(10., floor (Math.Log10 raw))
+
+            if unit = 0. then
+                0.
+            else
+                let error = raw / unit
+
+                let factor =
+                    if error >= Math.Sqrt 50. then 10.
+                    elif error >= Math.Sqrt 10. then 5.
+                    elif error >= Math.Sqrt 2. then 2.
+                    else 1.
+
+                let step = factor * unit
+                Check.positive "domain" step
+                step
 
     /// <summary>Returns approximately count nice numeric ticks in domain order, bounded to 10,001 ticks.</summary>
     let ticks count scale =
@@ -225,21 +237,55 @@ module Scale =
 
     /// <summary>Expands a numeric domain to nice tick boundaries while preserving direction.</summary>
     let nice count scale =
-        if count <= 0 then scale
+        if count <= 0 then
+            scale
         else
-            if count > 10000 then invalidArg "count" "Tick count exceeds capacity."
-            let a,b = scale.Domain
-            let lo,hi = min a b,max a b
+            if count > 10000 then
+                invalidArg "count" "Tick count exceeds capacity."
+
+            let a, b = scale.Domain
+            let lo, hi = min a b, max a b
             let step = tickStep lo hi count
-            if step = 0. then scale
+
+            if step = 0. then
+                scale
             else
-                let roundedLo = floor (lo/step)*step
-                let roundedHi = ceil (hi/step)*step
-                let low = if scale.Accepts roundedLo && Double.IsFinite(scale.Forward roundedLo) then roundedLo else lo
-                let high = if scale.Accepts roundedHi && Double.IsFinite(scale.Forward roundedHi) then roundedHi else hi
-                let domain = if a <= b then low,high else high,low
-                let candidate = createCore scale.IsLinear scale.Forward scale.Backward scale.Accepts domain scale.Range
-                { candidate with Clamped = scale.Clamped }
+                let endpoint original quotient direction encloses =
+                    let rounded = quotient * step
+
+                    let v =
+                        if encloses rounded original then
+                            rounded
+                        else
+                            (quotient + direction) * step
+
+                    if
+                        Double.IsFinite v
+                        && encloses v original
+                        && scale.Accepts v
+                        && Double.IsFinite(scale.Forward v)
+                    then
+                        v
+                    else
+                        original
+
+                let low = endpoint lo (floor (lo / step)) -1. (<=)
+                let high = endpoint hi (ceil (hi / step)) 1. (>=)
+                let domain = if a <= b then low, high else high, low
+
+                if
+                    not (
+                        Double.IsFinite(high - low)
+                        && Double.IsFinite(scale.Forward high - scale.Forward low)
+                    )
+                then
+                    scale
+                else
+                    let candidate =
+                        createCore scale.IsLinear scale.Forward scale.Backward scale.Accepts domain scale.Range
+
+                    { candidate with
+                        Clamped = scale.Clamped }
 
     let private categories domain =
         Check.unique "domain" id domain

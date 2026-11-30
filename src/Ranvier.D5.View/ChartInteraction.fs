@@ -25,11 +25,17 @@ module ChartInteraction =
             let offset=Curves.radialPoint ((start+finish)/2.) ((inner+outer)/2.)
             Point.create (point.X+offset.X) (point.Y+offset.Y)
         | HitBounds bounds -> Point.create (Bounds.x bounds+Bounds.width bounds/2.) (Bounds.y bounds+Bounds.height bounds/2.)
-    let private containsPolygon (points:Point list) (point:Point) =
-        let mutable inside=false
-        if points.Length>=3 then
-            for a,b in List.pairwise(points@[List.head points]) do
-                if (a.Y>point.Y)<>(b.Y>point.Y) && point.X<(b.X-a.X)*(point.Y-a.Y)/(b.Y-a.Y)+a.X then inside<-not inside
+    let private containsPolygon (points: Point list) (point: Point) =
+        let mutable inside = false
+
+        if points.Length >= 3 then
+            for a, b in List.pairwise (points @ [ List.head points ]) do
+                if
+                    (a.Y > point.Y) <> (b.Y > point.Y)
+                    && Predicates.orient2d a b point = compare b.Y a.Y
+                then
+                    inside <- not inside
+
         inside
     /// <summary>Owns linked selection and gesture signals. Brush/lasso select hit-target centers; tooltip clients read Hovered and semantic descriptions.</summary>
     let private attachCore dispose element readConfig readChart readDomain onCommand =
