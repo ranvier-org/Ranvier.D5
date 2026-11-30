@@ -7,6 +7,29 @@ open Ranvier.D5
 let near expected actual = Expect.floatClose Accuracy.high actual expected "numeric result"
 
 let tests = testList "Data and scales" [
+    testCase "mean preserves finite subnormals and repeated extrema across representations" <| fun _ ->
+        for v in [Double.Epsilon; Double.MaxValue; -Double.MaxValue] do
+            let xs = [|v; nan; v; v|]
+            for sample in [xs :> seq<_>; Array.toList xs :> seq<_>; seq { yield! xs }] do
+                Expect.equal (Data.mean sample) (Some v) "identical finite observations"
+        let mixed = [Double.MaxValue; Double.MaxValue; -Double.MaxValue; -Double.MaxValue] @ List.replicate 8 Double.Epsilon
+        Expect.equal (Data.mean mixed) (Some Double.Epsilon) "subnormal residual after large terms cancel"
+    testCase "nearest uses exact dyadic distances for ties and rounded ties" <| fun _ ->
+        for a,x,b,index in [
+            1.,2.,3.,1; -3.,-2.,-1.,1; 101.,102.,103.,1
+            0.,Double.Epsilon,2.*Double.Epsilon,1
+            -Double.MaxValue,0.,Double.MaxValue,1
+            -Double.MaxValue,-Double.Epsilon,Double.MaxValue,0
+            -Double.MaxValue,Double.MaxValue/2.,Double.MaxValue,1 ] do
+            Expect.equal (Statistics.bisectNearest x [|a;b|]) (Some index) "nearest index"
+    testCase "nice encloses reconstructed bounds and ticks retain subnormal direction" <| fun _ ->
+        for lo,hi in [0.00003,0.00004; -0.00004,-0.00003] do
+            let scale = Scale.linear (lo,hi) (0.,1.) |> Scale.nice 1
+            Expect.isTrue (Scale.invert scale 0. <= lo && Scale.invert scale 1. >= hi) "outward endpoints"
+        for a,b in [0.,Double.Epsilon; Double.Epsilon,0.] do
+            let scale = Scale.linear (a,b) (0.,1.)
+            Expect.equal (Scale.ticks 1 scale) [a;b] "ordered endpoints"
+            Expect.equal (Scale.nice 1 scale |> Scale.ticks 1) [a;b] "unchanged domain"
     testCase "finite summaries and compensated sum" <| fun _ ->
         Expect.equal (Data.extent [nan; infinity; -4.; 9.]) (Some (-4., 9.)) "omit missing values"
         Expect.equal (Data.extent []) None "empty extent"

@@ -23,6 +23,9 @@ module TaskD6Checks =
         let umap3Diag = Umap3D.toDiagramLayout 4.0 umapPts3 nnLinks
         let graphTheme = GraphTheme3D.darkDefault
         let layoutScale = GraphScene3D.scaleOfLayout BoxAspect.Cube UpAxis.YUp 0.05 umap3Diag
+        let deepest = { List.head umap3Diag.Nodes with Kind = NodeKind.Standard; Layer = Some Int32.MinValue }
+        for theme, length in [GraphTheme3D.darkDefault, ColorRamp.tableau10.Length; GraphTheme3D.lightDefault, ColorRamp.okabeIto.Length] do
+            check (theme.NodeColor deepest = theme.NodeColor { deepest with Layer = Some (Int32.MinValue % length) }) "signed palette index"
         let layoutNodes = GraphScene3D.packNodes graphTheme (Set.singleton "f_0_0") umap3Diag
         let layoutLines = GraphScene3D.packAssociationLines layoutScale graphTheme umap3Diag
         let layoutTubes = GraphScene3D.buildAssociationTubes layoutScale 5 graphTheme umap3Diag |> okLocal "GraphScene3D.buildAssociationTubes"
@@ -68,6 +71,17 @@ let private ok label = function
 
 [<EntryPoint>]
 let main _ =
+    let tiny = BitConverter.UInt64BitsToDouble 1UL
+    check (Data.mean (seq { tiny; nan; tiny }) = Some tiny) "subnormal mean"
+    check (Data.mean [Double.MaxValue; Double.MaxValue; Double.MaxValue] = Some Double.MaxValue) "extreme mean"
+    let mixed = [Double.MaxValue; Double.MaxValue; -Double.MaxValue; -Double.MaxValue] @ List.replicate 8 tiny
+    check (Data.mean mixed = Some tiny) "unscaled residual after cancellation"
+    check (Statistics.bisectNearest (-tiny) [|-Double.MaxValue; Double.MaxValue|] = Some 0) "rounded distance tie"
+#if FABLE_COMPILER
+    check (abs (FableCompat.Double.LogP1 1e308 - log 1e308) < 1e-12) "large log1p"
+    check (abs (FableCompat.Double.ExpM1 705. / exp 705. - 1.) < 1e-14) "large expm1"
+    check (FableCompat.Math.Asinh 1e-20 = 1e-20 && abs (FableCompat.Math.Asinh 1e308 - (log 1e308 + log 2.)) < 1e-12) "asinh range"
+#endif
     let vp2D = Bounds.create 0. 0. 800. 600.
     let vp3D = Bounds3.create -250. -250. -250. 500. 500. 500.
 

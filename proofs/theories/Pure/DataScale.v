@@ -804,3 +804,25 @@ Proof.
   unfold interval_union at 2; simpl.
   apply IH.
 Qed.
+
+(**md **Accepting reconstructed tick endpoints preserves enclosure.**
+    Invalid candidates retain the corresponding original endpoint. *)
+Theorem nice_candidate_enclosure (lo hi l h : Z) (validL validH : bool) :
+  (if validL && (l <=? lo) then l else lo) <= lo /\
+  hi <= (if validH && (hi <=? h) then h else hi).
+Proof.
+  split; destruct validL, validH; simpl; try lia;
+    destruct (l <=? lo) eqn:L; destruct (hi <=? h) eqn:H;
+    try apply Z.leb_le in L; try apply Z.leb_le in H; lia.
+Qed.
+
+(**md **Aligned dyadic distances choose the right neighbor on a midpoint.**
+    In common binary units, strict preference for the left neighbor is
+    equivalent to lying strictly below the midpoint. *)
+Theorem dyadic_nearest_right_tie (a x b : Z) :
+  (x - a <? b - x) = (2 * x <? a + b).
+Proof.
+  destruct (x - a <? b - x) eqn:L; symmetry.
+  - apply Z.ltb_lt. apply Z.ltb_lt in L. lia.
+  - apply Z.ltb_ge. apply Z.ltb_ge in L. lia.
+Qed.

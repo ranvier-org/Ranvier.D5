@@ -562,88 +562,58 @@ module Data =
 
     /// <summary>Returns the mean of finite observations, or None for an empty sample.</summary>
     let mean (values: seq<float>) =
-#if !FABLE_COMPILER
-        match box values with
-        | :? (float array) as arr ->
-            let struct(allFinite, count, lo, hi) = SimdNumeric.scanArrayMinMax arr
-            if count = 0 then None
-            else
-                let maxAbs = max (abs lo) (abs hi)
-                if allFinite && maxAbs <= 1e290 then
-                    let mutable total = 0.
-                    let mutable correction = 0.
-                    for i = 0 to arr.Length - 1 do
-                        let value = arr[i]
-                        let next = total + value
-                        correction <- correction + (if abs total >= abs value then (total - next) + value else (value - next) + total)
-                        total <- next
-                    let result = (total + correction) / float count
-                    Check.finite "values" result
-                    Some result
+        let mutable count = 0.
+        let mutable scale = 1.
+        let mutable total = 0.
+        let mutable correction = 0.
+        let mutable unscaledRemainder = 0.
+        let mutable largest = 0.
+
+        for raw in values do
+            if Double.IsFinite raw then
+                count <- count + 1.
+                largest <- max largest (abs raw)
+                let mutable value = raw * scale
+
+                if not (Double.IsFinite(total + value)) then
+                    let halfCorrection = correction * 0.5
+                    unscaledRemainder <- unscaledRemainder + (correction - halfCorrection * 2.) / scale
+                    scale <- scale * 0.5
+                    total <- total * 0.5
+                    correction <- halfCorrection
+                    value <- value * 0.5
+
+                // Halving a subnormal can discard a bit. Keep it in the original units.
+                if scale < 1. && abs value < 2.2250738585072014e-308 then
+                    unscaledRemainder <- unscaledRemainder + (raw - value / scale)
+
+                let next = total + value
+
+                correction <-
+                    correction
+                    + (if abs total >= abs value then
+                           (total - next) + value
+                       else
+                           (value - next) + total)
+
+                total <- next
+
+        if count = 0. then
+            None
+        else
+            let corrected = total + correction
+
+            let unscaled = corrected / scale
+
+            let average =
+                if Double.IsFinite unscaled then
+                    (unscaled + unscaledRemainder) / count
+                elif Double.IsFinite corrected then
+                    (corrected / count) / scale
                 else
-                    let invN = 1. / float count
-                    let mutable total = 0.
-                    let mutable correction = 0.
-                    for i = 0 to arr.Length - 1 do
-                        let raw = arr[i]
-                        if Double.IsFinite raw then
-                            let value = if maxAbs <= 1e290 then raw * invN else raw / float count
-                            let next = total + value
-                            correction <- correction + (if abs total >= abs value then (total - next) + value else (value - next) + total)
-                            total <- next
-                    let result = total + correction
-                    Check.finite "values" result
-                    Some result
-        | :? (float list) as lst ->
-            let mutable count = 0
-            let mutable maxAbs = 0.
-            for v in lst do
-                if Double.IsFinite v then
-                    count <- count + 1
-                    let av = abs v
-                    if av > maxAbs then maxAbs <- av
-            if count = 0 then None
-            elif maxAbs <= 1e290 then
-                let mutable total = 0.
-                let mutable correction = 0.
-                for value in lst do
-                    if Double.IsFinite value then
-                        let next = total + value
-                        correction <- correction + (if abs total >= abs value then (total - next) + value else (value - next) + total)
-                        total <- next
-                let result = (total + correction) / float count
-                Check.finite "values" result
-                Some result
-            else
-                let denom = float count
-                let mutable total = 0.
-                let mutable correction = 0.
-                for raw in lst do
-                    if Double.IsFinite raw then
-                        let value = raw / denom
-                        let next = total + value
-                        correction <- correction + (if abs total >= abs value then (total - next) + value else (value - next) + total)
-                        total <- next
-                let result = total + correction
-                Check.finite "values" result
-                Some result
-        | _ ->
-#endif
-            let finite = Quickselect.copyFinite values
-            if finite.Length = 0 then None
-            else
-                let denom = float finite.Length
-                let mutable total = 0.
-                let mutable correction = 0.
-                for i = 0 to finite.Length - 1 do
-                    let value = finite[i] / denom
-                    let next = total + value
-                    Check.finite "values" next
-                    correction <- correction + (if abs total >= abs value then (total - next) + value else (value - next) + total)
-                    total <- next
-                let result = total + correction
-                Check.finite "values" result
-                Some result
+                    (total / count + correction / count) / scale
+
+            Some(max -largest (min largest average))
 
     /// <summary>Computes a linearly interpolated quantile from a sorted copy; probability must be in [0,1].</summary>
     let quantile probability values =

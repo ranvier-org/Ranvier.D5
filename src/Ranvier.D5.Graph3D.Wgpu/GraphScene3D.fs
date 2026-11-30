@@ -61,7 +61,7 @@ module GraphTheme3D =
             match nd.Layer with
             | Some depth ->
                 let palette = ColorRamp.tableau10
-                palette[abs depth % palette.Length]
+                palette[abs (depth % palette.Length)]
             | None -> RgbaColor (0.28f, 0.84f, 0.96f, 1.0f)
 
     let private defaultLightNodeColor (nd: PositionedNode3D) : RgbaColor =
@@ -75,7 +75,7 @@ module GraphTheme3D =
             match nd.Layer with
             | Some depth ->
                 let palette = ColorRamp.okabeIto
-                palette[abs depth % palette.Length]
+                palette[abs (depth % palette.Length)]
             | None -> RgbaColor (0.12f, 0.45f, 0.78f, 1.0f)
 
     let private defaultDarkGroupBox (g: PositionedGroup3D) : BoxDatum3D voption =
@@ -869,10 +869,10 @@ module GraphScene3D =
                 let datum =
                     match pt.ClusterId, pt.IsCore with
                     | Some cid, true ->
-                        let baseCol = palette[abs cid % palette.Length]
+                        let baseCol = palette[abs (cid % palette.Length)]
                         { ScatterDatum3D.create pt.Position r baseCol with Selected = isSel }
                     | Some cid, false ->
-                        let baseCol = palette[abs cid % palette.Length]
+                        let baseCol = palette[abs (cid % palette.Length)]
                         let col = RgbaColor (baseCol.R * 0.90f, baseCol.G * 0.90f, baseCol.B * 0.90f, 0.90f)
                         { (ScatterDatum3D.create pt.Position r col |> ScatterDatum3D.withHollow 0.35f) with Selected = isSel }
                     | None, _ ->

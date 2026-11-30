@@ -85,6 +85,16 @@ let main args =
     let queries2d_200 =
         [| for q in 0 .. 199 ->
             Bounds.create (float ((q * 37) % 1050)) (float ((q * 53) % 680)) 90. 70. |]
+    let expectedHits =
+        queries2d_200
+        |> Array.map (fun q ->
+            boxes2d_10000
+            |> Array.filter (fun (_, b) ->
+                Bounds.x b <= Bounds.x q + Bounds.width q
+                && Bounds.x q <= Bounds.x b + Bounds.width b
+                && Bounds.y b <= Bounds.y q + Bounds.height q
+                && Bounds.y q <= Bounds.y b + Bounds.height b)
+            |> Array.toList)
 
     let boxes3d_5000 =
         [| for i in 0 .. 4999 ->
@@ -264,7 +274,7 @@ let main args =
             if RTree2D.count rt <> 10000 then failwith "RTree2D 10000 count"
             for q in 0 .. 199 do
                 let hits = RTree2D.search (queries2d_200[q]) rt
-                if hits.Length < 0 then failwith "RTree2D query")
+                if hits <> expectedHits[q] then failwith "RTree2D query")
 
         measure "bvh3d-morton-build-and-500-raycasts-5000" 250. 64000000L (fun () ->
             let bvh = Bvh3D.build snd boxes3d_5000

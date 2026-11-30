@@ -1287,12 +1287,32 @@ module internal GraphKernels =
             Point.create (cx + dx * t) (cy + dy * t)
 
     /// <summary>Places source, center and target association labels cleanly along a polyline waypoint chain.</summary>
-    let placeLabelsOnWaypoints (assoc: Association) (pts: Point[]) : PositionedLabel option * PositionedLabel option * PositionedLabel option =
-        if (assoc.SourceLabel.IsNone && assoc.CenterLabel.IsNone && assoc.TargetLabel.IsNone) || pts.Length = 0 then
+    let placeLabelsOnWaypoints
+        (assoc: Association)
+        (pts: Point[])
+        : PositionedLabel option * PositionedLabel option * PositionedLabel option =
+        if
+            (assoc.SourceLabel.IsNone && assoc.CenterLabel.IsNone && assoc.TargetLabel.IsNone)
+            || pts.Length = 0
+        then
             None, None, None
         else
-            let segLen = Array.init (max 0 (pts.Length - 1)) (fun i -> Double.Hypot(pts[i + 1].X - pts[i].X, pts[i + 1].Y - pts[i].Y))
-            let totalLen = segLen |> Array.sum
+            let lengths scale =
+                Array.init (pts.Length - 1) (fun i ->
+                    let a, b = pts[i], pts[i + 1]
+                    Double.Hypot(b.X * scale - a.X * scale, b.Y * scale - a.Y * scale))
+
+            let ordinary = lengths 1.
+            let total = Array.sum ordinary
+            // 34 bits cover the diagonal, opposing signs and every segment in an Int32-sized array.
+            let scale, segLen, totalLen =
+                if Double.IsFinite total then
+                    1., ordinary, total
+                else
+                    let factor = 2. ** -34.
+                    let scaled = lengths factor
+                    factor, scaled, Array.sum scaled
+
             let sampleAt (fraction: float) =
                 if pts.Length = 1 || totalLen <= 1e-9 then
                     pts[0], 0., -1.
@@ -1303,21 +1323,36 @@ module internal GraphKernels =
                     let mutable localT = 1.
                     let mutable found = false
                     let mutable idx = 0
+
                     while idx < segLen.Length && not found do
                         let l = segLen[idx]
+
                         if walked + l >= target || idx = segLen.Length - 1 then
                             chosen <- idx
-                            localT <- if l <= 1e-9 then 0.5 else (target - walked) / l
+
+                            localT <-
+                                if l <= 1e-9 * scale then
+                                    0.5
+                                else
+                                    max 0. (min 1. ((target - walked) / l))
+
                             found <- true
                         else
                             walked <- walked + l
                             idx <- idx + 1
+
                     let a, b = pts[chosen], pts[chosen + 1]
-                    let px = a.X + (b.X - a.X) * localT
-                    let py = a.Y + (b.Y - a.Y) * localT
-                    let dx, dy = b.X - a.X, b.Y - a.Y
+
+                    let interpolate x y =
+                        if (x < 0.) <> (y < 0.) then
+                            (1. - localT) * x + localT * y
+                        else
+                            x + (y - x) * localT
+
+                    let px, py = interpolate a.X b.X, interpolate a.Y b.Y
+                    let dx, dy = b.X * scale - a.X * scale, b.Y * scale - a.Y * scale
                     let len = Double.Hypot(dx, dy)
-                    let nx, ny = if len <= 1e-9 then 0., -1. else -dy / len, dx / len
+                    let nx, ny = if len <= 1e-9 * scale then 0., -1. else -dy / len, dx / len
                     Point.create px py, nx, ny
 
             let makeBox (size: TextSize) (frac: float) (normalSign: float) =
@@ -1325,6 +1360,7 @@ module internal GraphKernels =
                 let offset = 6. + 0.35 * min size.Width size.Height
                 let cx = anchor.X + nx * offset * normalSign
                 let cy = anchor.Y + ny * offset * normalSign
+
                 { Bounds = Bounds.create (cx - size.Width * 0.5) (cy - size.Height * 0.5) size.Width size.Height
                   Center = Point.create cx cy }
 
