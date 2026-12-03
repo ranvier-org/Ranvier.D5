@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Harness.fs" />
+    <Compile Include="Scenarios.fs" />
+    <Compile Include="Differential.fs" />
+    <Compile Include="Program.fs" />
+    <ProjectReference Include="../../src/Ranvier.D5.View/Ranvier.D5.View.fsproj" />
+    <ProjectReference Include="../../src/Ranvier.D5.Geo/Ranvier.D5.Geo.fsproj" />
+    <ProjectReference Include="../../src/Ranvier.D5.Charts/Ranvier.D5.Charts.fsproj" />
+  </ItemGroup>
+</Project>

@@ -56,7 +56,7 @@ signal, rendering initial and current positions side by side:
 ```sh
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --force
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --capture-force artifacts/force.bmp
-python tools/document-snapshots.py
+./build.sh document-snapshots
 ```
 
 The local 1,000-node/2,000-edge benchmark takes about 0.42 ms for ten steps,

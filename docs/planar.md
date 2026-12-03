@@ -43,5 +43,5 @@ Time and allocation are gated separately for ordinary and fallback workloads.
 ```sh
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --planar
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --capture-planar artifacts/planar.bmp
-python tools/document-snapshots.py
+./build.sh document-snapshots
 ```

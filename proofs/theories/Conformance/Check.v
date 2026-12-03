@@ -6,7 +6,7 @@ Import ListNotations.
 Open Scope nat_scope.
 
 (** Each [check_Sxx] verifies by [vm_compute] that the Rocq pure model matches the
-    concrete output [exp_Sxx] recorded by [proofs/conformance/Scenarios.fsx] from
+    concrete output [exp_Sxx] recorded by [proofs/ConformanceRunner/Scenarios.fs] from
     running the real F# implementation. *)
 
 Example check_S01 :

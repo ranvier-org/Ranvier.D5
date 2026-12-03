@@ -1,14 +1,7 @@
+module Harness
+
 // Shared conformance & differential execution harness against the real compiled
 // Ranvier.D5, Ranvier.D5.Charts, Ranvier.D5.Geo, and Ranvier.D5.View assemblies.
-#r "../../src/Ranvier.D5.View/bin/Release/net10.0/Ranvier.dll"
-#r "../../src/Ranvier.D5.View/bin/Release/net10.0/Ranvier.Anime.dll"
-#r "../../src/Ranvier.D5.View/bin/Release/net10.0/Ranvier.Css.dll"
-#r "../../src/Ranvier.D5.View/bin/Release/net10.0/Ranvier.Dom.dll"
-#r "../../src/Ranvier.D5.View/bin/Release/net10.0/Ranvier.View.dll"
-#r "../../src/Ranvier.D5.View/bin/Release/net10.0/Ranvier.D5.dll"
-#r "../../src/Ranvier.D5.View/bin/Release/net10.0/Ranvier.D5.View.dll"
-#r "../../src/Ranvier.D5.Charts/bin/Release/net10.0/Ranvier.D5.Charts.dll"
-#r "../../src/Ranvier.D5.Geo/bin/Release/net10.0/Ranvier.D5.Geo.dll"
 
 open System
 open System.Collections.Concurrent

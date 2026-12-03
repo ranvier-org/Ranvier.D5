@@ -8,6 +8,13 @@
         "fickl"
       ],
       "rollForward": true
+    },
+    "fantomas": {
+      "version": "7.0.5",
+      "commands": [
+        "fantomas"
+      ],
+      "rollForward": false
     }
   }
 }

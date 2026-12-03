@@ -1,6 +1,7 @@
+module Differential
+
 // Generates seeded random differential test programs across all 6 Ranvier.D5 runners,
 // writes S-expressions to <work>/programs.txt, and writes live F# observations to <work>/fsharp.txt.
-#load "../conformance/Harness.fsx"
 
 open System
 open System.IO
@@ -339,9 +340,3 @@ let generate (count: int) (seed: int) (workDir: string) =
     File.WriteAllText(Path.Combine(workDir, "programs.txt"), progSb.ToString(), UTF8Encoding false)
     File.WriteAllText(Path.Combine(workDir, "fsharp.txt"), fsSb.ToString(), UTF8Encoding false)
     printfn "Generate.fsx: ran %d F# differential programs (seed %d)" count seed
-
-let argv = fsi.CommandLineArgs[1..]
-let count = if argv.Length >= 1 then int argv[0] else 400
-let seed = if argv.Length >= 2 then int argv[1] else 1
-let workDir = if argv.Length >= 3 then argv[2] else __SOURCE_DIRECTORY__
-generate count seed workDir

@@ -1,4 +1,4 @@
-/// <summary>The Navigator site of the Rocq D5 proofs. Run through <c>proofs/site.sh</c>, which compiles the proofs and captures their facts first.</summary>
+/// <summary>The Navigator site of the Rocq D5 proofs. Run through <c>./build.sh docs</c>, which compiles the proofs and captures their facts first.</summary>
 module Ranvier.D5.Proofs.Site
 
 open System

@@ -11,6 +11,10 @@ on:
       - 'src/Ranvier.D5.Geo/**'
       - 'src/Ranvier.D5.View/**'
       - 'global.json'
+      - 'Build/**'
+      - 'build.sh'
+      - 'Directory.Build.props'
+      - 'NuGet.Config'
       - 'proofs/**'
       - '.github/workflows/proofs-differential.yml'
   pull_request:
@@ -20,6 +24,10 @@ on:
       - 'src/Ranvier.D5.Geo/**'
       - 'src/Ranvier.D5.View/**'
       - 'global.json'
+      - 'Build/**'
+      - 'build.sh'
+      - 'Directory.Build.props'
+      - 'NuGet.Config'
       - 'proofs/**'
       - '.github/workflows/proofs-differential.yml'
   workflow_dispatch:
@@ -46,10 +54,5 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: '4.14.2'
-      - name: Build D5 assemblies
-        run: |
-          dotnet build src/Ranvier.D5.Charts/Ranvier.D5.Charts.fsproj -c Release -p:CopyLocalLockFileAssemblies=true --nologo
-          dotnet build src/Ranvier.D5.Geo/Ranvier.D5.Geo.fsproj -c Release -p:CopyLocalLockFileAssemblies=true --nologo
-          dotnet build src/Ranvier.D5.View/Ranvier.D5.View.fsproj -c Release -p:CopyLocalLockFileAssemblies=true --nologo
       - name: Compare the extracted model and the F# implementation
-        run: opam exec -- bash proofs/differential/run.sh 1000 "${GITHUB_RUN_NUMBER:-1}"
+        run: opam exec -- ./build.sh differential --count 1000 --seed "${GITHUB_RUN_NUMBER:-1}"
