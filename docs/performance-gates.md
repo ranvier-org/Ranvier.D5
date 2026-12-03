@@ -45,8 +45,8 @@ timings. The probes remain inside the measured action, and gates still evaluate
 the whole action without adjustment.
 
 ```sh
-python -m unittest discover -s tools -p test_benchmark_comparison.py
-python tools/compare-benchmarks.py --traced true
+./build.sh comparison-tests
+./build.sh compare-benchmarks --traced true
 dotnet run --project benchmarks/Ranvier.D5.Benchmarks -c Release -- artifacts/benchmarks.json
 ```
 

@@ -5,6 +5,10 @@ on:
   push:
     branches: [main, master]
     paths:
+      - 'Build/**'
+      - 'build.sh'
+      - 'Directory.Build.props'
+      - 'NuGet.Config'
       - 'proofs/**'
       - 'src/Ranvier.D5/**'
       - 'src/Ranvier.D5.Charts/**'
@@ -14,6 +18,10 @@ on:
       - '.github/workflows/proofs-site.yml'
   pull_request:
     paths:
+      - 'Build/**'
+      - 'build.sh'
+      - 'Directory.Build.props'
+      - 'NuGet.Config'
       - 'proofs/**'
       - 'src/Ranvier.D5/**'
       - 'src/Ranvier.D5.Charts/**'
@@ -48,6 +56,10 @@ jobs:
         id: key
         run: |
           key="$(git rev-parse \
+            HEAD:Build \
+            HEAD:build.sh \
+            HEAD:Directory.Build.props \
+            HEAD:NuGet.Config \
             HEAD:proofs \
             HEAD:src/Ranvier.D5 \
             HEAD:src/Ranvier.D5.Charts \
@@ -109,12 +121,12 @@ jobs:
           opam clean --all-switches --download-cache --logs --repo-cache --untracked
       - name: Audit the proofs
         if: steps.reuse.outputs.hit != 'true'
-        run: bash proofs/check.sh
+        run: ./build.sh proofs
       - name: Build the Navigator site
         if: steps.reuse.outputs.hit != 'true'
         env:
           PROOFS_BASE_URL: /Ranvier.D5/proofs/
-        run: bash proofs/site.sh
+        run: ./build.sh docs
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.key.outputs.name }}

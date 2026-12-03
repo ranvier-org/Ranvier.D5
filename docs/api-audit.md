@@ -2,9 +2,10 @@
 
 This audit closes task 11's stabilisation checks for the alpha line. It records
 how each property was checked so the checks can be repeated before a stable
-release. `tools/audit-api-docs.fsx` and `tools/audit-mutable-signatures.fsx` use
-reflection over built assemblies; pass the output directory and assembly names,
-for example `dotnet fsi tools/audit-api-docs.fsx <bin> Ranvier.D5 Ranvier.D5.Charts`.
+release. `tools/AssemblyAudit/Documentation.fs` and `tools/AssemblyAudit/MutableSignatures.fs` use
+reflection over built assemblies. Pass a test application's output directory so the runtime can
+load transitive dependencies. For example, after `./build.sh test`, run
+`./build.sh audit-docs tests/Ranvier.D5.Tests/bin/Release/net10.0 Ranvier.D5 Ranvier.D5.Charts`.
 
 ## XML documentation
 

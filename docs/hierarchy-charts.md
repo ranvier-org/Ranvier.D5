@@ -44,7 +44,7 @@ dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --hierarchy-chart
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --hierarchy-explorer
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --capture-hierarchy-charts artifacts/hierarchy-charts.bmp
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --capture-hierarchy-explorer artifacts/hierarchy-explorer.bmp
-python tools/document-snapshots.py
+./build.sh document-snapshots
 ```
 
 These PNGs are lossless conversions of native WebCore captures. CI repeats the

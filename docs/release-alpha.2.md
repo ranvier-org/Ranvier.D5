@@ -27,7 +27,7 @@ capture/release, disposal, and off-thread kernel publication through host frames
 
 ## Performance gate
 
-`python tools/compare-benchmarks.py --traced false` runs three fresh-process
+`./build.sh compare-benchmarks --traced false` runs three fresh-process
 baseline/current pairs on the same machine. Baseline is 52ef102; its harness alone
 is changed from 15 to 60 samples to match current sampling. Pair order alternates.
 CI runs this for all Windows/Linux/macOS normal/Traced jobs, alongside absolute

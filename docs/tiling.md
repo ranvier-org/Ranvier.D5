@@ -42,5 +42,5 @@ on Windows, Linux and macOS, normal and Traced.
 ```sh
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --tiling
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --capture-tiling artifacts/tiling.bmp
-python tools/document-snapshots.py
+./build.sh document-snapshots
 ```

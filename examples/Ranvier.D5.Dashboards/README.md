@@ -119,4 +119,4 @@ The capture runs in two stages.
    - a page taller than the window scrolls with the wheel;
    - keyboard navigation works.
 
-Each dashboard is written to `artifacts/dashboards/<id>.bmp`, with `<id>-<W>x<H>.bmp` for the other sizes. Convert the captures with `python tools/document-snapshots.py`.
+Each dashboard is written to `artifacts/dashboards/<id>.bmp`, with `<id>-<W>x<H>.bmp` for the other sizes. Convert the captures with `./build.sh document-snapshots`.

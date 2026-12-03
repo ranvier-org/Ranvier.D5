@@ -2,6 +2,20 @@
 
 Functional-first visualization foundations for native F# applications. Compose immutable data, scales, geometry and scenes; let Ranvier signals update retained SVG through View and native WebCore. No JavaScript, HTML or CSS files are required.
 
+## Repository commands
+
+Use `./build.sh` on POSIX or `./build.cmd` on Windows. The first invocation needs Python, the
+.NET SDK and its platform NativeAOT toolchain.
+
+```sh
+./build.sh build
+./build.sh test
+./build.sh ci --traced false
+./build.sh pack --traced true
+./build.sh docs
+./build.sh --schema
+```
+
 ## Packages
 
 - **Ranvier.D5**: data summaries, bins, keyed joins, numeric/categorical/UTC scales, axes, affine transforms, paths, lines/areas/arcs/symbols, pie/stack/tree/treemap (`Squarify`, `Strip`, `Hilbert`, `Moore`, `evolveLocalMoves`) and hexagonal `GosperMap` layouts, `PowerDiagram` / `VoronoiTreemap` / `Cvt2D` / `Voronoi3D` / `Cvt3D`, 2D & 3D space-filling curves (`Morton2D`/`3D`, `Hilbert2D`/`3D`, `Moore2D`), static packed `RTree2D`/`RTree3D`, `Bvh3D`, `Spatial`/`Spatial3D` k-d trees, combinatorial `Seriation` (`RCM`, `SpectralFiedler`, `OptimalLeafOrder`, `Bicluster`), `Dbscan2D`/`3D`, `UpSet` & `EulerVenn` set algebra, reactive values, animation, zoom and brush — see [spatial and organisation engines](docs/spatial-and-organisation-layouts.md) and [primary-source research](docs/spatial-and-organisation-research.md).
@@ -77,13 +91,9 @@ Run `dotnet run --project examples/Ranvier.D5.Wgpu.LayoutsDemo -c Release` (or `
 ## Build and verify
 
 ```sh
-dotnet run --project tests/Ranvier.D5.Tests -c Release
-dotnet run --project tests/Ranvier.D5.Wgpu.Tests -c Release
-dotnet run --project tests/Ranvier.D5.Native.Tests -c Release
-dotnet run --project tests/Ranvier.D5.Wgpu.Native.Tests -c Release
-dotnet run --project benchmarks/Ranvier.D5.Benchmarks -c Release
-dotnet run --project benchmarks/Ranvier.D5.Graph.Benchmarks -c Release
-dotnet run --project benchmarks/Ranvier.D5.Wgpu.Benchmarks -c Release
+./build.sh test
+./build.sh native
+./build.sh benchmarks
 dotnet pack src/Ranvier.D5 -c Release -o artifacts/packages
 dotnet pack src/Ranvier.D5.View -c Release -o artifacts/packages
 dotnet pack src/Ranvier.D5.Charts -c Release -o artifacts/packages
@@ -110,7 +120,7 @@ Append `-p:RanvierTrace=true` for Traced. Native acceptance requires WebCore and
 [kit.lock.json](kit.lock.json) records eight committed source revisions: Ranvier, Anime, CSS, View, WebCore, Persistence, Examples and Docs. Existing local edits were excluded and preserved. Recreate detached source checkouts in a new directory:
 
 ```sh
-python tools/snapshot-kit.py ../snapshots
+./build.sh snapshot-kit ../snapshots
 ```
 
 Snapshots are reference material; builds use the published cohort set as minimum versions in [Directory.Build.props](Directory.Build.props): Ranvier 0.2.7, Anime 0.4.0, CSS 0.4.0, View 0.9.0 (its `Ranvier.View.Dsl` surface), View.WebCore 0.4.1, View.WebCore.Sdl 0.2.8, Wgpu 0.5.0, Wgpu.Sdl 0.4.1, and Fable.Ranvier.Wgpu 0.4.0. See [design](docs/design.md).

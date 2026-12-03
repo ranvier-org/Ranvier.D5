@@ -28,3 +28,6 @@ proofs/differential/driver
 proofs/differential/*.cmx
 proofs/differential/*.cmi
 proofs/differential/*.o
+
+.artifacts/build/
+/.artifacts/build-retired/

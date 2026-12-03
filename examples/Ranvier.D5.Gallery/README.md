@@ -210,7 +210,7 @@ The scene combines line, bars, donut and treemap primitives.
 Prefix each invocation with
 `dotnet run --project examples/Ranvier.D5.Gallery -c Release --`.
 Convert captures to checked-in lossless PNGs with
-`python tools/document-snapshots.py` (Pillow required).
+`./build.sh document-snapshots` (Pillow required).
 
 ## Reactive density
 

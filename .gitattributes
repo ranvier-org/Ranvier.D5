@@ -3,3 +3,5 @@
 *.ml text eol=lf
 *.mli text eol=lf
 proofs/_CoqProject text eol=lf
+
+build.sh text eol=lf

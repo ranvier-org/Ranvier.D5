@@ -132,7 +132,7 @@ dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --capture-cluster
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --capture-hierarchies-3d artifacts/hierarchies-3d.bmp
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --capture-spherical-manifolds-3d artifacts/spherical-manifolds-3d.bmp
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --capture-atlas-recipes artifacts/atlas-recipes.bmp
-python tools/document-snapshots.py
+./build.sh document-snapshots
 ```
 
 ---

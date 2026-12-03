@@ -38,7 +38,7 @@ Reproduce the native image:
 ```sh
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --hierarchy
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --capture-hierarchy artifacts/hierarchy.bmp
-python tools/document-snapshots.py
+./build.sh document-snapshots
 ```
 
 PNG conversion requires Pillow and only changes image encoding. CI retains raw

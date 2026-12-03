@@ -38,5 +38,5 @@ The native example reuses a captured tree while a Ranvier signal moves the query
 ```sh
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --quadtree
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --capture-quadtree artifacts/quadtree.bmp
-python tools/document-snapshots.py
+./build.sh document-snapshots
 ```

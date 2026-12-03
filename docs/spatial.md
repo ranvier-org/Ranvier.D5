@@ -59,5 +59,5 @@ click and checks the selected original index.
 ```sh
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --spatial
 dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --capture-spatial artifacts/spatial.bmp
-python tools/document-snapshots.py
+./build.sh document-snapshots
 ```
