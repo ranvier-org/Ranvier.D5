@@ -51,11 +51,14 @@ let main argv =
         }
 
         command "format" {
-            stage "restore tools" { cmd $"dotnet tool restore" }
+            stage "restore formatter" {
+                workdir (Actions.absolute "Build")
+                cmd $"dotnet tool restore"
+            }
 
             Dotnet.Stages.fantomas
-                { Root = Actions.root
-                  Paths = [ "Build" ]
+                { Root = Actions.absolute "Build"
+                  Paths = [ "." ]
                   BatchMaxChars = Dotnet.DefaultBatchMaxChars }
         }
 
