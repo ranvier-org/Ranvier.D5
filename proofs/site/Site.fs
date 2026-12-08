@@ -19,7 +19,7 @@ let main args =
         |> Rocq.project "../_CoqProject"
         |> Rocq.facts (Some ".work/facts.json")
         |> Rocq.config (Some "navigator.json")
-        |> Rocq.home (Some ("Ranvier.D5 repository", "https://github.com/ranvier-org/Ranvier.D5"))
+        |> Rocq.home (Some ("Ranvier.D5 repository", "https://github.com/ranvier-org/Ranvier.D5.NET"))
 
     let site =
         Site.create "Ranvier.D5 proofs"

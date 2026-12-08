@@ -72,7 +72,7 @@ dotnet run --project examples/Ranvier.D5.Gallery -c Release -- --capture gallery
 
 It renders a signal-driven line, donut, treemap and bars using the same scene primitives.
 
-![Working native linked charts](https://raw.githubusercontent.com/ranvier-org/Ranvier.D5/main/docs/images/linked.png)
+![Working native linked charts](https://raw.githubusercontent.com/ranvier-org/Ranvier.D5.NET/main/docs/images/linked.png)
 
 The [live dashboards app](examples/Ranvier.D5.Dashboards/README.md) is a native gallery of ten animated, input-reactive dashboards: operations, trading, a flight-tracking globe, revenue, a power grid, security operations, climate, product analytics, a bar-chart race and an emergency-department simulation. It uses only Ranvier libraries; run it with `dotnet run --project examples/Ranvier.D5.Dashboards -c Release`.
 

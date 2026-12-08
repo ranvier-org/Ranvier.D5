@@ -13,8 +13,8 @@ Set `RANVIER_WSL_DISTRO` to use another distribution name.
 | zarith | 1.14 |
 
 `Ranvier.D5` models pure numerical, spatial, geometric, topological, downsampling, selection, streaming-clip,
-gesture, and worker-revision state machines above the reactive core (`ranvier-org/Ranvier`) and retained view
-layer (`ranvier-org/Ranvier.View`), which already verify reactive graph, ownership, and keyed DOM invariants.
+gesture, and worker-revision state machines above the reactive core (`ranvier-org/Ranvier.NET`) and retained view
+layer (`ranvier-org/Ranvier.View.NET`), which already verify reactive graph, ownership, and keyed DOM invariants.
 
 ## Reproducing the switch
 

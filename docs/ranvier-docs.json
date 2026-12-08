@@ -5,7 +5,7 @@
   "content": "docs",
   "static": false,
   "index": "index.md",
-  "proofsUrl": "https://ranvier-org.github.io/Ranvier.D5/proofs/",
+  "proofsUrl": "https://ranvier-org.github.io/Ranvier.D5.NET/proofs/",
   "exclude": [
     "3d-prior-art.md",
     "api-audit.md",

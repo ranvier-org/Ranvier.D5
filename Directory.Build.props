@@ -9,8 +9,8 @@
     <Version>0.5.2</Version>
     <Authors>Ranvier contributors</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <RepositoryUrl>https://github.com/ranvier-org/Ranvier.D5</RepositoryUrl>
-    <PackageProjectUrl>https://github.com/ranvier-org/Ranvier.D5</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/ranvier-org/Ranvier.D5.NET</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/ranvier-org/Ranvier.D5.NET</PackageProjectUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <!-- Sibling Ranvier package cohort: the one place these versions are set. Plain minimum versions, no exact brackets. -->
